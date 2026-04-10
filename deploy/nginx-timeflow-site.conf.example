@@ -1,0 +1,32 @@
+# TimeFlow — ein Code-Tree, mandantenspezifische .env per fastcgi_param
+# Pfade anpassen: root = öffentlicher Webroot (…/public), configs = .env-Dateien
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name cafe-a.example.com;
+
+    root /var/www/timeflow/code/public;
+    index index.php;
+
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header X-Content-Type-Options "nosniff" always;
+
+    location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    location ~ \.php$ {
+        include fastcgi_params;
+        fastcgi_pass unix:/run/php/php8.3-fpm.sock;
+        fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
+        fastcgi_hide_header X-Powered-By;
+
+        # Mandant: voller Pfad zur .env (von timeflow:create-tenant erzeugt)
+        fastcgi_param TIME_FLOW_ENV_FILE /var/www/timeflow/configs/cafe-a.env;
+    }
+
+    location ~ /\.(?!well-known).* {
+        deny all;
+    }
+}
